@@ -1,0 +1,50 @@
+
+> minecraft-agents@1.0.0 build
+> tsc
+
+node_modules/mineflayer-pathfinder/index.d.ts(7,10): error TS2724: '"prismarine-world"' has no exported member named 'World'. Did you mean 'world'?
+node_modules/mineflayer-pathfinder/index.d.ts(8,19): error TS7016: Could not find a declaration file for module './lib/astar'. '/home/pranav/minecraft-agents/node_modules/mineflayer-pathfinder/lib/astar.js' implicitly has an 'any' type.
+node_modules/mineflayer-pathfinder/index.d.ts(129,23): error TS2371: A parameter initializer is only allowed in a function or constructor implementation.
+node_modules/mineflayer-pathfinder/index.d.ts(139,23): error TS2371: A parameter initializer is only allowed in a function or constructor implementation.
+node_modules/mineflayer-pathfinder/index.d.ts(375,24): error TS2304: Cannot find name 'Goal'.
+node_modules/mineflayer-pathfinder/index.d.ts(377,24): error TS2304: Cannot find name 'Goal'.
+node_modules/prismarine-block/index.d.ts(4,10): error TS2614: Module '"prismarine-item"' has no exported member 'NormalizedEnchant'. Did you mean to use 'import NormalizedEnchant from "prismarine-item"' instead?
+node_modules/prismarine-block/index.d.ts(197,1): error TS1046: Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier.
+node_modules/prismarine-block/index.d.ts(200,1): error TS2309: An export assignment cannot be used in a module with other exported elements.
+node_modules/prismarine-chat/index.d.ts(245,1): error TS1046: Top-level declarations in .d.ts files must start with either a 'declare' or 'export' modifier.
+node_modules/prismarine-chat/index.d.ts(245,10): error TS7010: 'processNbtMessage', which lacks return-type annotation, implicitly has an 'any' return type.
+node_modules/prismarine-chat/index.d.ts(245,28): error TS7006: Parameter 'parsedNbtObject' implicitly has an 'any' type.
+node_modules/prismarine-chunk/types/index.d.ts(83,23): error TS7008: Member 'name' implicitly has an 'any' type.
+node_modules/prismarine-chunk/types/index.d.ts(83,29): error TS7008: Member 'stateId' implicitly has an 'any' type.
+node_modules/prismarine-chunk/types/index.d.ts(83,38): error TS7008: Member 'states' implicitly has an 'any' type.
+node_modules/prismarine-chunk/types/index.d.ts(142,21): error TS7006: Parameter 'stream' implicitly has an 'any' type.
+node_modules/prismarine-chunk/types/index.d.ts(144,15): error TS7006: Parameter 'stream' implicitly has an 'any' type.
+node_modules/prismarine-chunk/types/index.d.ts(198,18): error TS7006: Parameter 'stream' implicitly has an 'any' type.
+node_modules/prismarine-chunk/types/index.d.ts(202,14): error TS7006: Parameter 'pos' implicitly has an 'any' type.
+node_modules/prismarine-nbt/typings/index.d.ts(82,65): error TS2749: 'Compiler' refers to a value, but is being used as a type here. Did you mean 'typeof Compiler'?
+node_modules/prismarine-windows/index.d.ts(8,85): error TS2344: Type 'T' does not satisfy the constraint 'EventMap'.
+node_modules/protodef/index.d.ts(8,54): error TS17020: '?' at the start of a type is not valid TypeScript syntax. Did you mean to write 'any'?
+node_modules/protodef/index.d.ts(14,3): error TS2411: Property 'types' of type 'TypesDef' is not assignable to 'string' index type 'Protocol | TypeDef'.
+node_modules/protodef/index.d.ts(30,55): error TS2552: Cannot find name 'Transform'. Did you mean 'SVGTransform'?
+node_modules/protodef/index.d.ts(31,18): error TS2304: Cannot find name 'ProtoDef'.
+node_modules/protodef/index.d.ts(33,22): error TS2304: Cannot find name 'ProtoDef'.
+node_modules/protodef/index.d.ts(39,21): error TS7006: Parameter 'typesSchemas' implicitly has an 'any' type.
+node_modules/protodef/index.d.ts(41,12): error TS7006: Parameter 'schemas' implicitly has an 'any' type.
+node_modules/protodef/index.d.ts(51,20): error TS1039: Initializers are not allowed in ambient contexts.
+node_modules/protodef/index.d.ts(52,12): error TS1039: Initializers are not allowed in ambient contexts.
+node_modules/protodef/index.d.ts(53,13): error TS1039: Initializers are not allowed in ambient contexts.
+node_modules/protodef/index.d.ts(55,16): error TS1039: Initializers are not allowed in ambient contexts.
+node_modules/protodef/index.d.ts(56,26): error TS1039: Initializers are not allowed in ambient contexts.
+node_modules/protodef/index.d.ts(66,26): error TS2315: Type 'Function' is not generic.
+node_modules/protodef/index.d.ts(99,51): error TS2371: A parameter initializer is only allowed in a function or constructor implementation.
+node_modules/protodef/index.d.ts(118,17): error TS2371: A parameter initializer is only allowed in a function or constructor implementation.
+node_modules/protodef/index.d.ts(120,47): error TS2371: A parameter initializer is only allowed in a function or constructor implementation.
+node_modules/protodef/index.d.ts(135,52): error TS2371: A parameter initializer is only allowed in a function or constructor implementation.
+node_modules/protodef/index.d.ts(143,30): error TS2552: Cannot find name 'CompiledProtodef'. Did you mean 'CompiledProtoDef'?
+node_modules/protodef/index.d.ts(153,5): error TS7008: Member 'PartialReadError' implicitly has an 'any' type.
+src/agents/Agent.ts(153,21): error TS2345: Argument of type '{ type: "chat" | "jump" | "look_at" | "move_to" | "wait"; position?: { x: number; y: number; z: number; } | undefined; message?: string | undefined; durationMs?: number | undefined; }' is not assignable to parameter of type 'AgentAction'.
+  Type '{ type: "chat" | "jump" | "look_at" | "move_to" | "wait"; position?: { x: number; y: number; z: number; } | undefined; message?: string | undefined; durationMs?: number | undefined; }' is not assignable to type '{ type: "move_to"; position: Position; } | { type: "look_at"; position: Position; } | { type: "jump"; } | { type: "chat"; message: string; } | { type: "wait"; durationMs: number; }'.
+    Type '{ type: "chat" | "jump" | "look_at" | "move_to" | "wait"; position?: { x: number; y: number; z: number; } | undefined; message?: string | undefined; durationMs?: number | undefined; }' is not assignable to type '{ type: "wait"; durationMs: number; }'.
+      Types of property 'type' are incompatible.
+        Type '"chat" | "jump" | "look_at" | "move_to" | "wait"' is not assignable to type '"wait"'.
+          Type '"chat"' is not assignable to type '"wait"'.
