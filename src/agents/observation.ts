@@ -38,6 +38,7 @@ export interface WorldObservation {
         equipment: {
             hand: string | null;
         };
+        isUnderAttack: boolean;
     };
 
     nearbyPlayers: NearbyPlayer[];

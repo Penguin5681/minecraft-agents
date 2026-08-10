@@ -8,6 +8,7 @@ import {
     query,
 } from "./database/postgres";
 import { AkashPersonality } from "./agents/personality";
+import { AutoDirector } from "./monitoring/director";
 
 const host = process.env.MINECRAFT_HOST;
 const port = Number(process.env.MINECRAFT_PORT ?? 25565);
@@ -60,9 +61,13 @@ async function main() {
     );
 
     agent.start();
-}
+
+    // Start the automated camera director
+    const director = new AutoDirector(host as string, port);
+} 
 
 main().catch((error) => {
     console.error("[System] Fatal error:", error);
     process.exit(1);
 });
+
