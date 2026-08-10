@@ -8,55 +8,157 @@ export interface Position {
     z: number;
 }
 
+// ============================================================================
+// AgentAction — merged action schema for the autonomous Minecraft agent
+//
+// `Position` is assumed to be defined elsewhere in your codebase,
+// e.g. `type Position = { x: number; y: number; z: number }`.
+//
+// This is a merge of two prior drafts of this schema. Where the drafts
+// disagreed on granularity, the more general/composable action was kept
+// and the narrower duplicate(s) were folded into it (noted inline).
+// Where the drafts disagreed on naming, the clearer name was kept.
+// Pure client/UI actions (open/close inventory or container screens,
+// toggle_perspective, swap_hands) were dropped — they don't change
+// agent or world state and are implied by the macro actions below.
+// See the consolidation notes at the bottom of the file for the full list.
+// ============================================================================
+
 export type AgentAction =
-    | {
-        type: "move_to";
-        position: Position;
-    }
-    | {
-        type: "move_to_entity";
-        entityName: string;
-    }
-    | {
-        type: "attack_entity";
-        entityName: string;
-    }
-    | {
-        type: "eat";
-    }
-    | {
-        type: "look_at";
-        position: Position;
-    }
-    | {
-        type: "jump";
-    }
-    | {
-        type: "chat";
-        message: string;
-    }
-    | {
-        type: "wait";
-        durationMs: number;
-    }
-    | {
-        type: "break_block";
-        position: Position;
-    }
-    | {
-        type: "place_block";
-        position: Position;
-        blockName: string;
-    }
-    | {
-        type: "equip_item";
-        itemName: string;
-    }
-    | {
-        type: "craft_item";
-        itemName: string;
-        count?: number;
-    };
+    // ============================================================
+    // MICRO ACTIONS — Primitive Movements & Interactions
+    // ============================================================
+
+    // --- Movement ---
+    | { type: "move_to"; position: Position }
+    | { type: "move_to_entity"; entityName: string }
+    | { type: "follow_entity"; entityName: string; distance?: number } // continuous follow; works for any entity, not just players
+    | { type: "flee_from_entity"; entityName: string; distance?: number } // run from a threat
+    | { type: "stop" } // cancel current pathfinding/movement goal
+    | { type: "jump" }
+    | { type: "set_sneak"; sneaking: boolean } // avoid fall damage, sneak past mobs, edge-safe building
+    | { type: "set_sprint"; sprinting: boolean }
+    | { type: "swim" } // explicit swim control (usually automatic)
+    | { type: "fly"; flying: boolean } // toggle creative/elytra flight
+    | { type: "look_at"; position: Position }
+    | { type: "look_at_entity"; entityName: string } // track a moving target (e.g. while talking)
+    | { type: "turn"; yaw: number; pitch: number } // relative rotation, for fine aiming beyond look_at
+
+    // --- Combat ---
+    | { type: "attack_entity"; entityName: string }
+    | { type: "shoot_projectile"; targetEntityName?: string; targetPosition?: Position; chargeMs?: number }
+    // bow / crossbow / trident / snowball / egg / ender pearl / fishing-rod cast & hook,
+    // using whatever is currently equipped. chargeMs is optional draw time for bow/crossbow.
+    | { type: "block_with_shield"; durationMs?: number }
+
+    // --- Block Interaction ---
+    | { type: "break_block"; position: Position }
+    | { type: "place_block"; position: Position; blockName: string } // also covers planting a single seed
+    | { type: "use_block"; position: Position }
+    // right-click a block with the held item: doors, levers, buttons, till soil,
+    // fill/empty bucket (incl. extinguishing fire), bonemeal, ignite TNT with
+    // flint & steel, open a furnace/crafting-table UI, etc.
+
+    // --- Item & Equipment ---
+    | { type: "equip_item"; itemName: string; destination?: "hand" | "off-hand" | "head" | "chest" | "legs" | "feet" }
+    // defaults to "hand"; covers armor slots and off-hand in one action
+    | { type: "unequip_item"; destination: "hand" | "off-hand" | "head" | "chest" | "legs" | "feet" }
+    | { type: "drop_item"; itemName: string; count?: number }
+    | { type: "drop_all"; itemName: string } // drop every copy of an item type from inventory
+    | { type: "collect_dropped_items"; radius?: number } // pick up nearby item entities after mining/killing
+    | { type: "eat"; itemName?: string } // general "consume" action — food, potions, milk, golden apples
+    | { type: "interact_entity"; entityName: string }
+    // generic right-click on an entity: trade, shear, milk, tame, breed, feed,
+    // leash, mount — behavior follows whatever's equipped
+    | { type: "dismount" }
+    | { type: "use_firework"; durationMs: number } // boost elytra flight
+
+    // --- Communication ---
+    | { type: "chat"; message: string }
+    | { type: "whisper"; playerName: string; message: string }
+    | { type: "run_command"; command: string } // execute a server command (/tp, /give, etc.) — OP only
+
+    // --- Vehicles & Mounts ---
+    | { type: "control_vehicle"; direction: "forward" | "back" | "left" | "right" | "jump" } // steer while riding
+    | { type: "place_vehicle"; vehicleName: string; position: Position } // place a boat/minecart
+    | { type: "teleport"; position: Position } // instant, no pathfinding — OP/creative only
+
+    // --- Misc ---
+    | { type: "wait"; durationMs: number }
+    | { type: "respawn" } // click through the death screen; otherwise the agent can get stuck after dying
+
+    // ============================================================
+    // MACRO ACTIONS — High-Level Skills
+    // ============================================================
+
+    // --- Resource & Inventory ---
+    | { type: "gather_resource"; resourceName: string; count: number }
+    | { type: "craft_item"; itemName: string; count?: number }
+    | { type: "smelt_items"; itemName: string; fuelName: string; count: number; furnacePosition: Position }
+    | { type: "brew_potion"; ingredients: string[]; waterBottles: number; brewingStandPos: Position }
+    | { type: "enchant_item"; itemName: string; enchantment: string; level?: number; tablePos: Position }
+    | { type: "repair_item"; itemName: string; material: string; anvilPos: Position }
+    | { type: "name_entity"; entityName: string; newName: string; nameTagPos: Position }
+    | { type: "store_items"; chestPosition: Position; items: { name: string; count: number }[] }
+    | { type: "retrieve_items"; chestPosition: Position; items: { name: string; count: number }[] }
+    | { type: "deposit_all"; chestPosition: Position; except?: string[] } // dump whole inventory into a container
+    | { type: "withdraw_all"; chestPosition: Position } // take everything out of a container
+    | { type: "discard_items"; items: { name: string; count: number }[] } // free inventory space, no chest nearby
+
+    // --- Building ---
+    | { type: "build_blueprint"; blueprintName: string; origin: Position }
+    | { type: "pillar_up"; height: number } // jump + place block underneath, repeated
+    | { type: "fill_area"; from: Position; to: Position; blockName: string } // replace all blocks in a volume
+    | { type: "clone_area"; from: Position; to: Position; destination: Position }
+
+    // --- Farming & Animals ---
+    | { type: "till_and_plant"; area: { min: Position; max: Position }; seedName: string }
+    // for a single crop, use place_block with the seed as blockName instead
+    | { type: "harvest_crops"; area: { min: Position; max: Position } }
+    // for a single crop, use break_block instead
+    | { type: "breed_animals"; entityName: string; foodItem?: string; count?: number }
+
+    // --- Navigation ---
+    | { type: "explore"; direction?: "north" | "south" | "east" | "west"; distance?: number; biome?: string }
+    // undirected scouting by default, or — if biome is set — travel toward the nearest matching biome
+    | { type: "scan_area"; radius: number } // perceive surroundings without moving
+    | { type: "set_home"; position: Position; name?: string } // agent's own named waypoint/base marker
+    | { type: "return_to_base"; name?: string }
+
+    // --- Combat / Survival ---
+    | { type: "hunt_mob"; mobName: string; count: number }
+    | { type: "flee_to_safety" } // emergency retreat/shelter (low HP, night mobs, drowning, lava-adjacent)
+
+    // --- Social / Economy ---
+    | { type: "trade_with_villager"; villagerEntityName: string; tradeIndex: number; count?: number }
+
+    // --- Sleep ---
+    | { type: "sleep"; bedPosition: Position };
+
+// ============================================================================
+// Consolidation notes (what was folded in, and where):
+//
+// - interact_block, use_item_on_block          → use_block
+// - open_door, close_door, activate_redstone,
+//   ignite_tnt, extinguish_fire                → use_block
+// - mount_entity, shear_sheep, milk_cow,
+//   tame_wolf                                  → interact_entity
+// - drink_potion, heal                         → eat
+// - equip_armor, offhand_item, equip_elytra    → equip_item (destination field)
+// - swap_hands                                 → equip_item (re-equip to swap)
+// - pickup_nearby_items                        → collect_dropped_items (renamed)
+// - follow_player                              → follow_entity (generalized)
+// - explore_biome                              → explore (biome field added)
+// - plant_crop, harvest_crop (single-position)  → place_block / break_block,
+//   with till_and_plant / harvest_crops for area work
+// - use_item (ambiguous "right-click air")     → replaced by explicit
+//   eat / shoot_projectile / block_with_shield
+// - exit_boat                                  → dismount
+// - sneak/sprint/fly boolean field naming      → renamed to sneaking/
+//   sprinting/flying to avoid field name == type name
+// - dropped entirely: open_inventory, close_inventory, open_container,
+//   close_container, toggle_perspective (no effect on agent/world state)
+// ============================================================================
 
 export class ActionExecutor {
     constructor(private readonly bot: Bot) { }
@@ -292,7 +394,7 @@ export class ActionExecutor {
         if (!block || block.name === "air") {
             throw new Error(`No block to break at ${position.x}, ${position.y}, ${position.z}`);
         }
-        
+
         const distance = this.bot.entity.position.distanceTo(block.position);
         if (distance > 4) {
             await this.moveTo(position);
@@ -301,7 +403,7 @@ export class ActionExecutor {
         if (!this.bot.canDigBlock(block)) {
             throw new Error(`Cannot dig block at ${position.x}, ${position.y}, ${position.z} (too far or obstructed)`);
         }
-        
+
         await this.bot.dig(block);
     }
 
