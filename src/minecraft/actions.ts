@@ -218,8 +218,32 @@ export class ActionExecutor {
                 await this.craftItem(action.itemName, action.count);
                 break;
 
+            case "smelt_items":
+                await this.smeltItems(action.itemName, action.fuelName, action.count, action.furnacePosition);
+                break;
+
+            case "sleep":
+                await this.sleep(action.bedPosition);
+                break;
+
             case "gather_resource":
                 await this.gatherResource(action.resourceName, action.count);
+                break;
+
+            case "store_items":
+                await this.storeItems(action.chestPosition, action.items);
+                break;
+
+            case "retrieve_items":
+                await this.retrieveItems(action.chestPosition, action.items);
+                break;
+
+            case "deposit_all":
+                await this.depositAll(action.chestPosition, action.except);
+                break;
+
+            case "withdraw_all":
+                await this.withdrawAll(action.chestPosition);
                 break;
 
             default:
@@ -442,11 +466,117 @@ export class ActionExecutor {
     }
 
     private async craftItem(itemName: string, count: number = 1): Promise<void> {
-        const recipe = this.bot.recipesFor(this.bot.registry.itemsByName[itemName]?.id, null, count, null)[0];
-        if (!recipe) {
+        console.log(`[Skill] Crafting ${count} of ${itemName}`);
+        const itemType = this.bot.registry.itemsByName[itemName]?.id;
+        if (!itemType) throw new Error(`Unknown item: ${itemName}`);
+
+        const recipes = this.bot.recipesFor(itemType, null, count, null);
+        if (recipes.length === 0) {
             throw new Error(`No recipe found or missing ingredients for ${itemName}`);
         }
-        await this.bot.craft(recipe, count, undefined as any);
+        const recipe = recipes[0];
+
+        let craftingTableBlock = null;
+        if (recipe.requiresTable) {
+            const tableId = this.bot.registry.blocksByName["crafting_table"].id;
+            craftingTableBlock = this.bot.findBlock({ matching: tableId, maxDistance: 32 });
+            
+            if (!craftingTableBlock) {
+                const hasTable = this.bot.inventory.items().find(i => i.name === 'crafting_table');
+                if (hasTable) {
+                    throw new Error(`Requires a crafting table. You have one in your inventory, but you need to use 'place_block' to place it first.`);
+                } else {
+                    throw new Error(`Requires a crafting table, but none is nearby. Craft or find one first.`);
+                }
+            }
+
+            await this.moveTo(craftingTableBlock.position);
+        }
+
+        await this.bot.craft(recipe, count, craftingTableBlock ?? undefined);
+        console.log(`[Skill] Successfully crafted ${itemName}`);
+    }
+
+    private async smeltItems(itemName: string, fuelName: string, count: number, furnacePosition?: Position): Promise<void> {
+        console.log(`[Skill] Smelting ${count} of ${itemName} using ${fuelName}`);
+        
+        let furnaceBlock = null;
+        if (furnacePosition) {
+            furnaceBlock = this.bot.blockAt(new Vec3(furnacePosition.x, furnacePosition.y, furnacePosition.z));
+        } else {
+            const furnaceId = this.bot.registry.blocksByName["furnace"].id;
+            furnaceBlock = this.bot.findBlock({ matching: furnaceId, maxDistance: 32 });
+        }
+
+        if (!furnaceBlock || furnaceBlock.name !== "furnace") {
+            throw new Error("Could not find a furnace. Place one first.");
+        }
+
+        await this.moveTo(furnaceBlock.position);
+
+        const furnace = await this.bot.openFurnace(furnaceBlock);
+        
+        const itemType = this.bot.registry.itemsByName[itemName]?.id;
+        const fuelType = this.bot.registry.itemsByName[fuelName]?.id;
+        
+        if (!itemType || !fuelType) {
+            furnace.close();
+            throw new Error("Unknown item or fuel type.");
+        }
+
+        try {
+            await furnace.putFuel(fuelType, null, count);
+            await furnace.putInput(itemType, null, count);
+            
+            await new Promise<void>((resolve, reject) => {
+                let smeltedCount = 0;
+                const onUpdate = () => {
+                    const outputItem = furnace.outputItem();
+                    if (outputItem && outputItem.count >= count) {
+                        furnace.removeListener('update', onUpdate);
+                        resolve();
+                    }
+                };
+                furnace.on('update', onUpdate);
+                setTimeout(() => {
+                    furnace.removeListener('update', onUpdate);
+                    reject(new Error("Smelting timed out."));
+                }, count * 15000);
+            });
+
+            await furnace.takeOutput();
+        } finally {
+            furnace.close();
+        }
+        console.log(`[Skill] Successfully smelted ${itemName}`);
+    }
+
+    private async sleep(bedPosition?: Position): Promise<void> {
+        let bedBlock = null;
+        if (bedPosition) {
+            bedBlock = this.bot.blockAt(new Vec3(bedPosition.x, bedPosition.y, bedPosition.z));
+        } else {
+            bedBlock = this.bot.findBlock({ 
+                matching: block => this.bot.isABed(block), 
+                maxDistance: 32 
+            });
+        }
+
+        if (!bedBlock || !this.bot.isABed(bedBlock)) {
+            throw new Error("Could not find a bed.");
+        }
+
+        await this.moveTo(bedBlock.position);
+        await this.bot.sleep(bedBlock);
+        
+        // Wait until morning
+        await new Promise<void>((resolve) => {
+            const onWake = () => {
+                this.bot.removeListener('wake', onWake);
+                resolve();
+            };
+            this.bot.on('wake', onWake);
+        });
     }
 
     private async gatherResource(resourceName: string, targetCount: number): Promise<void> {
@@ -515,6 +645,107 @@ export class ActionExecutor {
 
         if (currentCount < targetCount) {
             throw new Error(`Failed to gather enough ${resourceName}. Got ${currentCount}/${targetCount}.`);
+        }
+    }
+
+    private async openChestAt(position: Position) {
+        const chestBlock = this.bot.blockAt(new Vec3(position.x, position.y, position.z));
+        if (!chestBlock || !chestBlock.name.includes("chest") && !chestBlock.name.includes("barrel")) {
+            throw new Error(`No chest or barrel found at ${position.x}, ${position.y}, ${position.z}`);
+        }
+
+        if (this.bot.entity.position.distanceTo(chestBlock.position) > 4) {
+            await this.moveTo(position);
+        }
+
+        return await this.bot.openChest(chestBlock);
+    }
+
+    private async storeItems(chestPosition: Position, items: { name: string; count: number }[]): Promise<void> {
+        console.log(`[Skill] Storing items in chest at ${chestPosition.x}, ${chestPosition.y}, ${chestPosition.z}`);
+        const chest = await this.openChestAt(chestPosition);
+
+        try {
+            for (const req of items) {
+                const itemType = this.bot.registry.itemsByName[req.name]?.id;
+                if (!itemType) {
+                    console.warn(`[Skill] Unknown item: ${req.name}`);
+                    continue;
+                }
+                
+                const inventoryCount = this.bot.inventory.count(itemType, null);
+                const amountToDeposit = Math.min(req.count, inventoryCount);
+
+                if (amountToDeposit > 0) {
+                    await chest.deposit(itemType, null, amountToDeposit);
+                    console.log(`[Skill] Deposited ${amountToDeposit} ${req.name}`);
+                } else {
+                    console.warn(`[Skill] Do not have enough ${req.name} to deposit.`);
+                }
+            }
+        } finally {
+            chest.close();
+        }
+    }
+
+    private async retrieveItems(chestPosition: Position, items: { name: string; count: number }[]): Promise<void> {
+        console.log(`[Skill] Retrieving items from chest at ${chestPosition.x}, ${chestPosition.y}, ${chestPosition.z}`);
+        const chest = await this.openChestAt(chestPosition);
+
+        try {
+            for (const req of items) {
+                const itemType = this.bot.registry.itemsByName[req.name]?.id;
+                if (!itemType) {
+                    console.warn(`[Skill] Unknown item: ${req.name}`);
+                    continue;
+                }
+
+                // Count items in chest
+                const chestItemCount = chest.containerItems().filter(i => i.type === itemType).reduce((sum, item) => sum + item.count, 0);
+                const amountToWithdraw = Math.min(req.count, chestItemCount);
+
+                if (amountToWithdraw > 0) {
+                    await chest.withdraw(itemType, null, amountToWithdraw);
+                    console.log(`[Skill] Withdrew ${amountToWithdraw} ${req.name}`);
+                } else {
+                    console.warn(`[Skill] Chest does not have enough ${req.name}.`);
+                }
+            }
+        } finally {
+            chest.close();
+        }
+    }
+
+    private async depositAll(chestPosition: Position, except?: string[]): Promise<void> {
+        console.log(`[Skill] Depositing all items to chest at ${chestPosition.x}, ${chestPosition.y}, ${chestPosition.z}`);
+        const chest = await this.openChestAt(chestPosition);
+
+        try {
+            const exceptions = new Set(except || []);
+            const itemsToDeposit = this.bot.inventory.items().filter(item => !exceptions.has(item.name));
+
+            for (const item of itemsToDeposit) {
+                await chest.deposit(item.type, item.metadata, item.count);
+                console.log(`[Skill] Deposited ${item.count} ${item.name}`);
+            }
+        } finally {
+            chest.close();
+        }
+    }
+
+    private async withdrawAll(chestPosition: Position): Promise<void> {
+        console.log(`[Skill] Withdrawing all items from chest at ${chestPosition.x}, ${chestPosition.y}, ${chestPosition.z}`);
+        const chest = await this.openChestAt(chestPosition);
+
+        try {
+            const itemsToWithdraw = chest.containerItems();
+
+            for (const item of itemsToWithdraw) {
+                await chest.withdraw(item.type, item.metadata, item.count);
+                console.log(`[Skill] Withdrew ${item.count} ${item.name}`);
+            }
+        } finally {
+            chest.close();
         }
     }
 }

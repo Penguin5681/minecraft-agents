@@ -127,14 +127,20 @@ rest
 
 Available actions:
 { "type": "gather_resource", "resourceName": "oak_log", "count": 3 } (Automatically finds, paths to, breaks, and collects the specified amount of a block)
+{ "type": "craft_item", "itemName": "oak_planks", "count": 4 } (Automatically finds a nearby crafting table if needed, and crafts the item)
+{ "type": "smelt_items", "itemName": "iron_ore", "fuelName": "coal", "count": 1 } (Automatically finds a nearby furnace, inserts fuel and items, and waits for it to finish)
+{ "type": "store_items", "chestPosition": { "x": 0, "y": 64, "z": 0 }, "items": [{ "name": "dirt", "count": 64 }] } (Finds a chest at the given position and deposits the exact items)
+{ "type": "retrieve_items", "chestPosition": { "x": 0, "y": 64, "z": 0 }, "items": [{ "name": "iron_ingot", "count": 5 }] } (Finds a chest at the given position and withdraws the exact items)
+{ "type": "deposit_all", "chestPosition": { "x": 0, "y": 64, "z": 0 }, "except": ["stone_sword", "bread"] } (Dumps entire inventory into chest, keeping the excepted items)
+{ "type": "withdraw_all", "chestPosition": { "x": 0, "y": 64, "z": 0 } } (Takes everything out of the chest)
+{ "type": "sleep" } (Finds a nearby bed, sleeps until morning)
 { "type": "move_to", "position": { "x": 0, "y": 0, "z": 0 } } (Use this to explore the map by moving to new random coordinates if what you need isn't nearby)
 { "type": "move_to_entity", "entityName": "cow" } (CRITICAL: You can ONLY use this if the entity is currently visible in your nearbyEntities list! Otherwise it will fail.)
 { "type": "attack_entity", "entityName": "cow" } (CRITICAL: You can ONLY use this if the entity is currently visible in your nearbyEntities list! Will chase and attack until dead.)
 { "type": "eat" }
-{ "type": "break_block", "position": { "x": 0, "y": 0, "z": 0 } } (Automatically moves into range before breaking)
+{ "type": "break_block", "position": { "x": 0, "y": 0, "z": 0 } }
 { "type": "place_block", "position": { "x": 0, "y": 0, "z": 0 }, "blockName": "dirt" }
 { "type": "equip_item", "itemName": "stone_sword" }
-{ "type": "craft_item", "itemName": "oak_planks", "count": 1 }
 { "type": "wait", "durationMs": 1000 }
 { "type": "look_at", "position": { "x": 0, "y": 0, "z": 0 } }
 { "type": "jump" }

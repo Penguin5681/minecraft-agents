@@ -14,26 +14,26 @@ This document outlines the master plan to transition the agent from a "reactive 
 
 ## Phase 2: Survival & Reflexes (Fixing the "Dumb" Death Loops)
 *The LLM takes 5-10 seconds to think. If a zombie attacks, the agent cannot wait 10 seconds to decide to run. It needs instinctual reflexes.*
-- [ ] **Implement Auto-Respawn:** Catch the Mineflayer `death` event and automatically click respawn so the bot isn't stuck on the death screen.
-- [ ] **Death Memory (Danger Zones):** When the agent dies, inject a high-priority, permanent memory: *"I died at X, Y, Z by [Cause]. This is a highly dangerous area."* Tell the LLM to avoid danger zones unless heavily armed.
-- [ ] **Danger Perception:** Add `isUnderAttack`, `healthDepleting`, and `nearbyHostileMobs` specifically to the top of the `WorldObservation` so the LLM immediately realizes it's in combat.
-- [ ] **Subconscious Reflexes (TypeScript Override):** If health drops below 40% and a hostile mob is nearby, bypass the LLM entirely. Fire a hardcoded `flee_to_safety` function in TypeScript that uses the pathfinder to sprint away and dig a 3-deep hole to hide in until health regenerates.
-- [ ] **Auto-Eat Reflex:** Do not make the LLM waste a turn deciding to eat. If hunger drops below 14, a background TypeScript reflex should automatically pause the current action, equip food, eat it, and resume the action.
+- [x] **Implement Auto-Respawn:** Catch the Mineflayer `death` event and automatically click respawn so the bot isn't stuck on the death screen.
+- [x] **Death Memory (Danger Zones):** When the agent dies, inject a high-priority, permanent memory: *"I died at X, Y, Z by [Cause]. This is a highly dangerous area."* Tell the LLM to avoid danger zones unless heavily armed.
+- [x] **Danger Perception:** Add `isUnderAttack`, `healthDepleting`, and `nearbyHostileMobs` specifically to the top of the `WorldObservation` so the LLM immediately realizes it's in combat.
+- [x] **Subconscious Reflexes (TypeScript Override):** If health drops below 40% and a hostile mob is nearby, bypass the LLM entirely. Fire a hardcoded `flee_to_safety` function in TypeScript that uses the pathfinder to sprint away and dig a 3-deep hole to hide in until health regenerates.
+- [x] **Auto-Eat Reflex:** Do not make the LLM waste a turn deciding to eat. If hunger drops below 14, a background TypeScript reflex should automatically pause the current action, equip food, eat it, and resume the action.
 
 ## Phase 3: Advanced Macro Actions (The "Worker" Layer)
 *The LLM should never micromanage the UI. We need to build these advanced skills in `actions.ts`.*
-- [ ] **`craft_item(itemName)`:** 
+- [x] **`craft_item(itemName)`:** 
   - Check inventory for ingredients.
   - If a crafting table is needed, check if one is nearby. If not, place one.
   - Navigate to the table, use the Mineflayer crafting API, collect the item.
   - Break the crafting table and take it back.
-- [ ] **`smelt_items(itemName, fuelName)`:**
+- [x] **`smelt_items(itemName, fuelName)`:**
   - Place a furnace.
   - Insert fuel and raw items.
   - Wait for smelting to finish (listening to window events).
   - Extract items, break furnace, collect.
 - [ ] **`equip_best_gear()`:** Automatically equip the highest tier armor and weapons in the inventory.
-- [ ] **`sleep()`:** Find a bed, pathfind to it, right-click, wait for morning.
+- [x] **`sleep()`:** Find a bed, pathfind to it, right-click, wait for morning.
 
 ## Phase 4: True Knowledge & Spatial Memory (RAG)
 *Currently, the agent forgets where it put its house after 10 turns. We must fix this.*
