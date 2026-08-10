@@ -218,6 +218,10 @@ export class ActionExecutor {
                 await this.craftItem(action.itemName, action.count);
                 break;
 
+            case "gather_resource":
+                await this.gatherResource(action.resourceName, action.count);
+                break;
+
             default:
                 throw new Error(
                     `Unsupported action: ${String(action)}`
@@ -443,5 +447,74 @@ export class ActionExecutor {
             throw new Error(`No recipe found or missing ingredients for ${itemName}`);
         }
         await this.bot.craft(recipe, count, undefined as any);
+    }
+
+    private async gatherResource(resourceName: string, targetCount: number): Promise<void> {
+        console.log(`[Skill] Starting to gather ${targetCount} of ${resourceName}`);
+        
+        const itemType = this.bot.registry.itemsByName[resourceName]?.id;
+        if (itemType === undefined) throw new Error(`Unknown item: ${resourceName}`);
+
+        let currentCount = this.bot.inventory.count(itemType, null);
+
+        let attempts = 0;
+        while (currentCount < targetCount && attempts < 10) {
+            attempts++;
+            
+            // 1. Find the nearest block of this type
+            const blocks = this.bot.findBlocks({
+                matching: (b) => b.name === resourceName,
+                maxDistance: 64,
+                count: 1
+            });
+
+            if (blocks.length === 0) {
+                throw new Error(`Could not find any ${resourceName} nearby to gather.`);
+            }
+
+            const targetPos = blocks[0];
+            const block = this.bot.blockAt(targetPos);
+
+            // 2. Move to it and break it
+            if (block) {
+                try {
+                    await this.moveTo(targetPos);
+                    if (this.bot.canDigBlock(block)) {
+                        await this.bot.dig(block);
+                    } else {
+                        console.warn(`[Skill] Could not dig block at ${targetPos}`);
+                    }
+                } catch (err) {
+                    console.warn(`[Skill] Error while gathering:`, (err as Error).message);
+                }
+            }
+
+            // 3. Wait a moment for the item entity to drop, then move to it to pick it up
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+            
+            // Find the dropped item entity (mineflayer represents dropped items as entities where entity.name or type is 'item')
+            const droppedItem = Object.values(this.bot.entities).find(e => 
+                e.type === 'object' && // in modern mineflayer/minecraft, dropped items are often 'object' type
+                e.position &&
+                e.position.distanceTo(targetPos) < 4
+            );
+
+            if (droppedItem && droppedItem.position) {
+                try {
+                    await this.moveTo(droppedItem.position);
+                    await new Promise(r => setTimeout(r, 500)); // wait for pickup
+                } catch (e) {
+                    // Ignore pickup movement errors
+                }
+            }
+
+            // 4. Update count
+            currentCount = this.bot.inventory.count(itemType, null);
+            console.log(`[Skill] Gathered ${currentCount}/${targetCount} ${resourceName}`);
+        }
+
+        if (currentCount < targetCount) {
+            throw new Error(`Failed to gather enough ${resourceName}. Got ${currentCount}/${targetCount}.`);
+        }
     }
 }

@@ -126,9 +126,10 @@ interact
 rest
 
 Available actions:
-{ "type": "move_to", "position": { "x": 0, "y": 0, "z": 0 } }
-{ "type": "move_to_entity", "entityName": "cow" } (Use to approach animals, monsters, or dropped 'item's to pick them up)
-{ "type": "attack_entity", "entityName": "cow" } (Will chase and attack the entity until it is dead)
+{ "type": "gather_resource", "resourceName": "oak_log", "count": 3 } (Automatically finds, paths to, breaks, and collects the specified amount of a block)
+{ "type": "move_to", "position": { "x": 0, "y": 0, "z": 0 } } (Use this to explore the map by moving to new random coordinates if what you need isn't nearby)
+{ "type": "move_to_entity", "entityName": "cow" } (CRITICAL: You can ONLY use this if the entity is currently visible in your nearbyEntities list! Otherwise it will fail.)
+{ "type": "attack_entity", "entityName": "cow" } (CRITICAL: You can ONLY use this if the entity is currently visible in your nearbyEntities list! Will chase and attack until dead.)
 { "type": "eat" }
 { "type": "break_block", "position": { "x": 0, "y": 0, "z": 0 } } (Automatically moves into range before breaking)
 { "type": "place_block", "position": { "x": 0, "y": 0, "z": 0 }, "blockName": "dirt" }
@@ -139,14 +140,13 @@ Available actions:
 { "type": "jump" }
 { "type": "chat", "message": "hello" }
 
-Return ONLY JSON:
+Return ONLY JSON matching the format exactly. Do not output markdown code blocks or trailing characters:
 
 {
     "goal": "...",
     "reasoning": "short explanation",
     "plan": [
-        { "type": "move_to_entity", "entityName": "cow" },
-        { "type": "attack_entity", "entityName": "cow" }
+        { "type": "move_to", "position": { "x": 100, "y": 64, "z": 100 } }
     ]
 }
 `;
