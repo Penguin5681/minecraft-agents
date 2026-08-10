@@ -39,11 +39,11 @@ This document outlines the master plan to transition the agent from a "reactive 
 *Currently, the agent forgets where it put its house after 10 turns. We must fix this.*
 - [ ] **Recipe Knowledge Base:** The LLM doesn't memorize every Minecraft recipe. Give it a RAG tool: `query_recipe("iron_pickaxe")` that returns the exact ingredients needed before it formulates a plan.
 - [ ] **Spatial Memory Database:** Add a new table in Postgres `spatial_memories` (e.g., `"Base", X:100, Y:64, Z:-50`).
-- [ ] **Vector Search (Semantic Memory):** Use `pgvector` to store all historical memories. When the agent is hungry, it queries the database for "food" and retrieves coordinates of animals it saw 3 hours ago.
+- [x] **Vector Search (Semantic Memory):** Use `pgvector` to store all historical memories. When the agent is hungry, it queries the database for "food" and retrieves coordinates of animals it saw 3 hours ago.
 - [ ] **Memory Reflection:** Once every in-game day, summarize the agent's 100 recent memories into 3 "Core Lessons" (e.g., "Skeletons shoot arrows from afar, I must use blocks for cover").
 
 ## Phase 5: Multi-Agent Society
-- [ ] Spawn 3-5 agents with different personalities simultaneously.
+- [x] Spawn 3-5 agents with different personalities simultaneously.
 - [ ] Implement `chat` and `whisper` to allow agents to coordinate (e.g., "Akash, I am mining stone. Can you bring me food?").
 - [ ] Implement `give_item` so agents can share resources.
 - [ ] Collaborative building (One agent gathers, one agent places blueprints).

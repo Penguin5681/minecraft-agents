@@ -263,12 +263,17 @@ export class Agent {
                         `[Agent:${this.name}] Thinking...`
                     );
 
-                    const memories =
-                        await this.memory.recent(10);
+                    const recentMemories = await this.memory.recent(5);
+                    const coreMemories = await this.memory.important(3);
+                    
+                    const searchContext = `My goal is ${longTermGoal}. I am at X: ${Math.floor(observation.self.position.x)}, Y: ${Math.floor(observation.self.position.y)}, Z: ${Math.floor(observation.self.position.z)}. I see: ${observation.nearbyEntities.map(e=>e.name).join(', ')} and ${observation.nearbyBlocks.map(b=>b.name).join(', ')}`;
+                    const semanticMemories = await this.memory.searchSemantic(searchContext, 5);
 
-                    const memoryText = memories.map(
-                        (memory) =>
-                            `[${memory.memoryType}] ${memory.content}`
+                    const allMemories = new Map<number, any>();
+                    [...coreMemories, ...recentMemories, ...semanticMemories].forEach(m => allMemories.set(m.id, m));
+
+                    const memoryText = Array.from(allMemories.values()).map(
+                        (memory) => `[${memory.memoryType}] ${memory.content}`
                     );
 
                     const decision =

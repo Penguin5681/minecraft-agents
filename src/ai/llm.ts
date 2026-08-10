@@ -16,6 +16,26 @@ export interface AgentDecision {
     plan: AgentAction[];
 }
 
+export async function getEmbedding(text: string): Promise<number[]> {
+    const response = await fetch("http://127.0.0.1:11434/api/embeddings", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+            model: "nomic-embed-text",
+            prompt: text,
+        }),
+    });
+
+    if (!response.ok) {
+        throw new Error(`Ollama embedding returned ${response.status}`);
+    }
+
+    const data = await response.json();
+    return data.embedding;
+}
+
 export class LLM {
     constructor(
         private readonly model: string
