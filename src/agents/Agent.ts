@@ -12,6 +12,7 @@ import { LLM, AgentDecision } from "../ai/llm";
 import { plan } from "../ai/planner";
 import { Personality } from "./personality";
 import { recordGoal, updateGoalStatus, query } from "../database/postgres";
+import { goals } from "mineflayer-pathfinder";
 
 export class Agent {
     private readonly actions: ActionExecutor;
@@ -19,6 +20,7 @@ export class Agent {
     private readonly memory: MemoryManager;
 
     private thinking = false;
+    private previousHealth = 20;
 
     constructor(
         public readonly name: string,
@@ -47,6 +49,17 @@ export class Agent {
                 )}, ${this.bot.entity.position.z.toFixed(1)}.`,
                 0.8
             );
+
+            this.bot.on("death", async () => {
+                console.log(`[Agent:${this.name}] Died!`);
+                if (this.bot.entity && this.bot.entity.position) {
+                    await this.memory.remember(
+                        "danger",
+                        `I died at X:${this.bot.entity.position.x.toFixed(1)}, Y:${this.bot.entity.position.y.toFixed(1)}, Z:${this.bot.entity.position.z.toFixed(1)}. This area is highly dangerous!`,
+                        1.0 // Max importance
+                    );
+                }
+            });
 
             this.startAgentLoop();
         });
@@ -138,6 +151,11 @@ export class Agent {
             };
         }).sort((a, b) => a.distance - b.distance).slice(0, 20); // only keep closest 20 interesting blocks
 
+        const hostilesNearby = nearbyEntities.some(e => ['zombie', 'skeleton', 'creeper', 'spider', 'husk', 'drowned', 'phantom', 'enderman', 'witch'].includes(e.name) && e.distance < 10);
+        const healthDepleting = this.bot.health < this.previousHealth;
+        this.previousHealth = this.bot.health;
+        const isUnderAttack = healthDepleting || hostilesNearby;
+
         return {
             timestamp: Date.now(),
 
@@ -148,7 +166,8 @@ export class Agent {
                 inventory,
                 equipment: {
                     hand: this.bot.inventory.slots[this.bot.getEquipmentDestSlot('hand')]?.name ?? null
-                }
+                },
+                isUnderAttack
             },
 
             nearbyPlayers,
@@ -174,6 +193,58 @@ export class Agent {
         const longTermGoal = rows[0]?.long_term_goal ?? "Survive and thrive.";
 
         while (this.bot.player && this.bot.entity) {
+            // --- Subconscious Reflexes ---
+            
+            // 1. Auto-Eat Reflex
+            if (this.bot.food < 14) {
+                const food = this.bot.inventory.items().find(i => 
+                    ["bread", "cooked_beef", "cooked_porkchop", "cooked_chicken", "apple", "carrot", "baked_potato", "sweet_berries", "beef", "porkchop", "mutton"].includes(i.name)
+                );
+                
+                if (food) {
+                    console.log(`[Agent:${this.name}] Reflex: Auto-eating ${food.name}`);
+                    try {
+                        await this.bot.equip(food, "hand");
+                        await this.bot.consume();
+                    } catch (e) {}
+                    continue; // Skip LLM cycle, re-evaluate after eating
+                }
+            }
+
+            // 2. Flee Reflex
+            const hostiles = Object.values(this.bot.entities).filter(
+                e => ['zombie', 'skeleton', 'creeper', 'spider', 'husk', 'drowned', 'phantom'].includes(e.name ?? '') && 
+                e.position && this.bot.entity.position.distanceTo(e.position) < 15
+            );
+            
+            if (this.bot.health <= 10 && hostiles.length > 0) {
+                console.log(`[Agent:${this.name}] Reflex: Low health & enemies nearby! Fleeing!`);
+                try {
+                    // Stop any current pathfinding
+                    this.bot.pathfinder.stop();
+
+                    // Find closest hostile and run in the opposite direction
+                    const closest = hostiles.sort((a, b) => this.bot.entity.position.distanceTo(a.position) - this.bot.entity.position.distanceTo(b.position))[0];
+                    const dx = this.bot.entity.position.x - closest.position.x;
+                    const dz = this.bot.entity.position.z - closest.position.z;
+                    const mag = Math.sqrt(dx*dx + dz*dz) || 1;
+                    
+                    const runX = this.bot.entity.position.x + (dx/mag) * 20;
+                    const runZ = this.bot.entity.position.z + (dz/mag) * 20;
+                    
+                    const fleeGoal = new goals.GoalXZ(Math.floor(runX), Math.floor(runZ));
+                    
+                    await this.bot.pathfinder.goto(fleeGoal);
+                } catch (e) {
+                    // Ignore pathfinder errors during flee
+                }
+                
+                await this.wait(2000);
+                continue; // Skip LLM cycle, re-evaluate safety
+            }
+
+            // --- End Reflexes ---
+
             if (this.thinking) {
                 await this.wait(1000);
                 continue;
@@ -192,12 +263,17 @@ export class Agent {
                         `[Agent:${this.name}] Thinking...`
                     );
 
-                    const memories =
-                        await this.memory.recent(10);
+                    const recentMemories = await this.memory.recent(5);
+                    const coreMemories = await this.memory.important(3);
+                    
+                    const searchContext = `My goal is ${longTermGoal}. I am at X: ${Math.floor(observation.self.position.x)}, Y: ${Math.floor(observation.self.position.y)}, Z: ${Math.floor(observation.self.position.z)}. I see: ${observation.nearbyEntities.map(e=>e.name).join(', ')} and ${observation.nearbyBlocks.map(b=>b.name).join(', ')}`;
+                    const semanticMemories = await this.memory.searchSemantic(searchContext, 5);
 
-                    const memoryText = memories.map(
-                        (memory) =>
-                            `[${memory.memoryType}] ${memory.content}`
+                    const allMemories = new Map<number, any>();
+                    [...coreMemories, ...recentMemories, ...semanticMemories].forEach(m => allMemories.set(m.id, m));
+
+                    const memoryText = Array.from(allMemories.values()).map(
+                        (memory) => `[${memory.memoryType}] ${memory.content}`
                     );
 
                     const decision =
