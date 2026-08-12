@@ -151,18 +151,22 @@ Available actions:
 { "type": "smelt_items", "itemName": "iron_ore", "fuelName": "coal", "count": 1 } (Automatically finds a nearby furnace, inserts fuel and items, and waits for it to finish)
 { "type": "store_items", "chestPosition": { "x": 0, "y": 64, "z": 0 }, "items": [{ "name": "dirt", "count": 64 }] } (Finds a chest at the given position and deposits the exact items)
 { "type": "retrieve_items", "chestPosition": { "x": 0, "y": 64, "z": 0 }, "items": [{ "name": "iron_ingot", "count": 5 }] } (Finds a chest at the given position and withdraws the exact items)
-{ "type": "deposit_all", "chestPosition": { "x": 0, "y": 64, "z": 0 }, "except": ["stone_sword", "bread"] } (Dumps entire inventory into chest, keeping the excepted items)
-{ "type": "withdraw_all", "chestPosition": { "x": 0, "y": 64, "z": 0 } } (Takes everything out of the chest)
 { "type": "sleep" } (Finds a nearby bed, sleeps until morning)
+{ "type": "build_structure", "structureType": "cube", "anchor": { "x": 0, "y": 64, "z": 0 }, "width": 5, "height": 4, "depth": 5, "blockName": "oak_planks" } (Builds a house shell, wall, floor, or pyramid. Ensure you gather enough blocks first!)
+{ "type": "pillar_up", "height": 3 } (Jumps and places blocks under itself to escape danger or reach high places)
+{ "type": "follow_entity", "entityName": "Bob" } (Follows the specified player or mob continuously)
+{ "type": "explore", "direction": "north", "distance": 100 } (Travels far in a direction to discover new terrain)
 { "type": "move_to", "position": { "x": 0, "y": 0, "z": 0 } } (Use this to explore the map by moving to new random coordinates if what you need isn't nearby)
 { "type": "move_to_entity", "entityName": "cow" } (CRITICAL: You can ONLY use this if the entity is currently visible in your nearbyEntities list! Otherwise it will fail.)
 { "type": "attack_entity", "entityName": "cow" } (CRITICAL: You can ONLY use this if the entity is currently visible in your nearbyEntities list! Will chase and attack until dead.)
 { "type": "eat" }
 { "type": "break_block", "position": { "x": 0, "y": 0, "z": 0 } }
 { "type": "place_block", "position": { "x": 0, "y": 0, "z": 0 }, "blockName": "dirt" }
+{ "type": "use_block", "position": { "x": 0, "y": 0, "z": 0 } } (Right clicks a block, like a button, door, or lever)
+{ "type": "interact_entity", "entityName": "sheep" } (Right clicks an entity, like shearing a sheep or milking a cow)
+{ "type": "drop_item", "itemName": "dirt", "count": 1 }
 { "type": "equip_item", "itemName": "stone_sword" }
 { "type": "wait", "durationMs": 1000 }
-{ "type": "look_at", "position": { "x": 0, "y": 0, "z": 0 } }
 { "type": "jump" }
 { "type": "chat", "message": "hello" }
 

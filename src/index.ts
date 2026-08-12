@@ -12,7 +12,7 @@ import { AutoDirector } from "./monitoring/director";
 
 const host = process.env.MINECRAFT_HOST;
 const port = Number(process.env.MINECRAFT_PORT ?? 25565);
-const model = process.env.LLM_MODEL ?? "qwen3:8b";
+const model = "nemotron-3.5-lighting";
 
 if (!host) {
     throw new Error(

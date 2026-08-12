@@ -46,7 +46,13 @@ This document outlines the master plan to transition the agent from a "reactive 
 - [x] Spawn 3-5 agents with different personalities simultaneously.
 - [ ] Implement `chat` and `whisper` to allow agents to coordinate (e.g., "Akash, I am mining stone. Can you bring me food?").
 - [ ] Implement `give_item` so agents can share resources.
-- [ ] Collaborative building (One agent gathers, one agent places blueprints).
+- [x] Collaborative building (One agent gathers, one agent places blueprints).
+
+## Phase 7: Granular Action Mechanics
+- [x] Integrate advanced block interaction schemas (Containers, generic air-clicks)
+- [x] Integrate precise inventory indexing actions (move_slot, drop_slot)
+- [x] Add combat cooldown and mount controls to schema
+- [x] Server-side container state support
 
 ## Phase 6: Monitoring & Livestreaming (The Spectator System)
 *To showcase the AI society, we need an automated camera system that can livestream the agents' activities to YouTube, switching perspectives dynamically.*
